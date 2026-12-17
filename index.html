@@ -106,7 +106,7 @@
       position: fixed;
       z-index: 12;
       right: 24px;
-      bottom: 28px;
+      bottom: 112px;
       width: 72px;
       height: 72px;
       display: none;
@@ -116,6 +116,23 @@
       box-shadow: 0 0 28px rgba(255,43,147,.35);
       touch-action: none;
     }
+    #lookLeft, #lookRight {
+      position: fixed;
+      z-index: 13;
+      bottom: 34px;
+      width: 58px;
+      height: 58px;
+      display: none;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 50%;
+      color: white;
+      background: rgba(45,24,54,.68);
+      box-shadow: 0 8px 24px rgba(0,0,0,.28);
+      font-size: 21px;
+      touch-action: none;
+    }
+    #lookLeft { right: 108px; }
+    #lookRight { right: 24px; }
     #message {
       position: fixed;
       z-index: 11;
@@ -135,7 +152,7 @@
     }
     #message.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     @media (pointer: coarse) {
-      #controls, #jump { display: block; }
+      #controls, #jump, #lookLeft, #lookRight { display: block; }
       #hud p { display: none; }
     }
   </style>
@@ -159,6 +176,8 @@
   </div>
   <div id="controls"><div id="stick"></div></div>
   <button id="jump">SKAK</button>
+  <button id="lookLeft" aria-label="Chapga burilish">↶</button>
+  <button id="lookRight" aria-label="Onga burilish">↷</button>
   <div id="message"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -303,6 +322,28 @@
       upperFloor.receiveShadow = upperFloor.castShadow = true;
       scene.add(upperFloor);
 
+      // Palace railing around the upper gallery
+      [-8.7, 8.7].forEach(x => {
+        for (let z = 11; z <= 19; z += 2) {
+          const baluster = new THREE.Mesh(
+            new THREE.CylinderGeometry(.055, .055, 1.25, 10),
+            new THREE.MeshStandardMaterial({ color: 0xf1d9e4, metalness: .35, roughness: .35 })
+          );
+          baluster.position.set(x, 5.55, z);
+          baluster.castShadow = true;
+          scene.add(baluster);
+        }
+      });
+      [-8.7, 8.7].forEach(x => {
+        const rail = new THREE.Mesh(
+          new THREE.BoxGeometry(.12, .12, 9),
+          new THREE.MeshStandardMaterial({ color: 0xf1d9e4, metalness: .35, roughness: .35 })
+        );
+        rail.position.set(x, 6.15, 15);
+        rail.castShadow = true;
+        scene.add(rail);
+      });
+
       const frameCaptions = [
         "Bitta orzu, cheksiz mehr",
         "Sen mening eng yorug‘im",
@@ -383,20 +424,97 @@
         showMessage(files.length ? `${files.length} ta rasm muzeyga qo‘yildi` : "Rasm tanlanmadi");
       });
 
-      // Soft, fluffy penguin character based on the supplied reference artwork
+      // Soft 3D penguin: rounded body, rosy wings, face, bow and fluffy details
       const penguin = new THREE.Group();
-      const penguinTexture = new THREE.TextureLoader().load("penguin.png");
-      penguinTexture.colorSpace = THREE.SRGBColorSpace;
-      penguinTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      const penguinSprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: penguinTexture, transparent: true, alphaTest: .03 })
-      );
-      penguinSprite.scale.set(3.15, 3.15, 1);
-      penguinSprite.position.y = 1.58;
-      penguin.add(penguinSprite);
+      const navy = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: .68 });
+      const snow = new THREE.MeshStandardMaterial({ color: 0xfff9f8, roughness: .78 });
+      const pink = new THREE.MeshStandardMaterial({ color: 0xff7caf, roughness: .58 });
+      const hotPink = new THREE.MeshStandardMaterial({ color: 0xec3f79, roughness: .55 });
+      const beakMat = new THREE.MeshStandardMaterial({ color: 0xf3a45b, roughness: .55 });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x151722, roughness: .35 });
+
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(.78, 1.18, 10, 24), navy);
+      body.position.y = 1.48;
+      body.scale.set(1.02, 1.06, .82);
+      body.castShadow = true;
+      penguin.add(body);
+
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(.64, 28, 18), snow);
+      belly.scale.set(.92, 1.42, .42);
+      belly.position.set(0, 1.42, -.58);
+      penguin.add(belly);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.82, 32, 24), navy);
+      head.position.y = 2.68;
+      head.scale.set(1.08, 1, .95);
+      head.castShadow = true;
+      penguin.add(head);
+
+      const face = new THREE.Mesh(new THREE.SphereGeometry(.62, 28, 20), snow);
+      face.scale.set(1.02, .78, .32);
+      face.position.set(0, 2.62, -.7);
+      penguin.add(face);
+
+      [-.28, .28].forEach(x => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(.105, 18, 12), eyeMat);
+        eye.position.set(x, 2.72, -.94);
+        penguin.add(eye);
+        const gleam = new THREE.Mesh(
+          new THREE.SphereGeometry(.025, 10, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        gleam.position.set(x - .025, 2.75, -1.045);
+        penguin.add(gleam);
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(.11, 14, 10), hotPink);
+        cheek.scale.set(1.35, .55, .18);
+        cheek.position.set(x * 1.9, 2.47, -.96);
+        penguin.add(cheek);
+      });
+
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(.19, .46, 18), beakMat);
+      beak.rotation.x = -Math.PI / 2;
+      beak.position.set(0, 2.54, -1.12);
+      penguin.add(beak);
+
+      [-1, 1].forEach(side => {
+        const wing = new THREE.Mesh(new THREE.CapsuleGeometry(.19, .88, 8, 16), navy);
+        wing.position.set(side * .88, 1.55, -.08);
+        wing.rotation.z = side * -.24;
+        wing.rotation.x = -.16;
+        wing.castShadow = true;
+        penguin.add(wing);
+      });
+
+      [-.42, .42].forEach(x => {
+        const foot = new THREE.Mesh(new THREE.SphereGeometry(.36, 20, 12), pink);
+        foot.scale.set(1.25, .28, 1.55);
+        foot.position.set(x, .16, -.18);
+        foot.castShadow = true;
+        penguin.add(foot);
+      });
+
+      const bowCenter = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 10), hotPink);
+      bowCenter.position.set(0, 2.08, -.9);
+      penguin.add(bowCenter);
+      [-1, 1].forEach(side => {
+        const bow = new THREE.Mesh(new THREE.SphereGeometry(.34, 20, 12), hotPink);
+        bow.scale.set(1.25, .72, .28);
+        bow.position.set(side * .38, 2.08, -.9);
+        bow.rotation.z = side * -.18;
+        penguin.add(bow);
+      });
+
+      // Tiny crown-like tuft of soft feathers
+      for (let i = -2; i <= 2; i++) {
+        const feather = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8), navy);
+        feather.scale.set(.55, 1.25, .45);
+        feather.position.set(i * .13, 3.42 - Math.abs(i) * .04, -.02);
+        feather.rotation.z = i * .13;
+        penguin.add(feather);
+      }
 
       const shadow = new THREE.Mesh(
-        new THREE.CircleGeometry(.92, 28),
+        new THREE.CircleGeometry(.95, 32),
         new THREE.MeshBasicMaterial({ color: 0x140919, transparent: true, opacity: .34, depthWrite: false })
       );
       shadow.rotation.x = -Math.PI / 2;
@@ -448,6 +566,24 @@
       control.addEventListener("pointermove", event => { if (joystick) moveStick(event); });
       control.addEventListener("pointerup", () => { joystick = false; stick.x = stick.y = 0; knob.style.transform = "none"; });
       document.getElementById("jump").addEventListener("pointerdown", jump);
+      let mobileLook = 0;
+      const lookLeft = document.getElementById("lookLeft");
+      const lookRight = document.getElementById("lookRight");
+      lookLeft.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        mobileLook = -1;
+        lookLeft.setPointerCapture(event.pointerId);
+      });
+      lookRight.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        mobileLook = 1;
+        lookRight.setPointerCapture(event.pointerId);
+      });
+      [lookLeft, lookRight].forEach(button => {
+        button.addEventListener("pointerup", () => mobileLook = 0);
+        button.addEventListener("pointercancel", () => mobileLook = 0);
+        button.addEventListener("contextmenu", event => event.preventDefault());
+      });
 
       function jump() {
         if (grounded) { jumpVelocity = 7.8; grounded = false; }
@@ -480,6 +616,7 @@
       function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), .033);
+        yaw += mobileLook * dt * 1.65;
         let forward = 0, side = 0;
         if (keys.KeyW || keys.ArrowUp) forward += 1;
         if (keys.KeyS || keys.ArrowDown) forward -= 1;
@@ -530,7 +667,16 @@
           5.4 + penguin.position.y,
           penguin.position.z - Math.cos(yaw) * 7.5
         );
-        camera.position.lerp(behind, 1 - Math.pow(.001, dt));
+        if (isBlocked(behind.x, behind.z)) {
+          const nearPenguin = new THREE.Vector3(
+            penguin.position.x - Math.sin(yaw) * 3.4,
+            4.2 + penguin.position.y,
+            penguin.position.z - Math.cos(yaw) * 3.4
+          );
+          camera.position.lerp(nearPenguin, 1 - Math.pow(.001, dt));
+        } else {
+          camera.position.lerp(behind, 1 - Math.pow(.001, dt));
+        }
         const target = penguin.position.clone();
         target.y += 2.1;
         camera.lookAt(target);
